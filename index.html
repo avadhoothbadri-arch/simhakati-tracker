@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simhakati Tracker</title>
+    <style>
+        :root { --primary: #ff9800; --bg-dark: #121212; --card-bg: #1e1e1e; --text-main: #ffffff; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg-dark); color: var(--text-main); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 500px; }
+        h1 { text-align: center; color: var(--primary); }
+        .card { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        label { display: block; margin-top: 15px; margin-bottom: 5px; font-weight: 600; font-size: 0.95em; }
+        select, input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #2c2c2c; color: white; font-size: 16px; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: var(--primary); color: #000; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; margin-top: 25px; cursor: pointer; }
+        button:active { background: #e68a00; }
+        .sunday-fields { display: none; background: #2a241a; padding: 15px; border-radius: 8px; border: 1px solid var(--primary); margin-top: 15px; }
+        #status { text-align: center; margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Simhakati Tracker</h1>
+    <div class="card">
+        <label>Date</label>
+        <input type="date" id="entryDate" required>
+
+        <label>5:15 AM Workout</label>
+        <select id="workout">
+            <option>Yes (Full 55m)</option>
+            <option>Modified / Active Recovery</option>
+            <option>Rest Day</option>
+            <option>Missed</option>
+        </select>
+
+        <label>Protein Anchors Used</label>
+        <select id="protein">
+            <option>Both: Hung Curd & Paneer</option>
+            <option>Hung Curd Only</option>
+            <option>Paneer Only</option>
+            <option>None</option>
+        </select>
+
+        <label>Traditional Treats</label>
+        <select id="treats">
+            <option>No (Clean Day)</option>
+            <option>Yes (Macros Adjusted)</option>
+            <option>Yes (Over limit)</option>
+        </select>
+
+        <label>Sleep</label>
+        <select id="sleep">
+            <option>7+ Hours</option>
+            <option>5-6 Hours</option>
+            <option>Less than 5 Hours</option>
+        </select>
+
+        <div id="sundayFields" class="sunday-fields">
+            <p style="margin-top:0; color:var(--primary); font-weight:bold;">Sunday Watch 6 Audit</p>
+            <label>Body Fat %</label>
+            <input type="number" id="bodyFat" step="0.1" placeholder="e.g. 24.5">
+            <label>Skeletal Muscle Mass (kg)</label>
+            <input type="number" id="muscleMass" step="0.1" placeholder="e.g. 35.2">
+        </div>
+
+        <button onclick="submitData()" id="submitBtn">Log Data</button>
+        <div id="status"></div>
+    </div>
+</div>
+
+<script>
+    const dateInput = document.getElementById('entryDate');
+    dateInput.valueAsDate = new Date();
+
+    dateInput.addEventListener('change', () => {
+        const isSunday = new Date(dateInput.value).getUTCDay() === 0;
+        document.getElementById('sundayFields').style.display = isSunday ? 'block' : 'none';
+    });
+    dateInput.dispatchEvent(new Event('change'));
+
+    async function submitData() {
+        const btn = document.getElementById('submitBtn');
+        const status = document.getElementById('status');
+        btn.innerText = "Saving...";
+        btn.disabled = true;
+
+        const payload = {
+            date: document.getElementById('entryDate').value,
+            workout: document.getElementById('workout').value,
+            protein: document.getElementById('protein').value,
+            treats: document.getElementById('treats').value,
+            sleep: document.getElementById('sleep').value,
+            bodyFat: document.getElementById('bodyFat').value,
+            muscleMass: document.getElementById('muscleMass').value
+        };
+
+        // Your specific Google Apps Script URL is wired in here
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbwMqNTEQ1D5xEB_1B5Ol4-wmVI78tYYfWrIZSFfaIXnIGcriicYmKRfS_hHBKgbrXLH/exec';
+
+        try {
+            await fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors', 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            status.style.color = "#4CAF50";
+            status.innerText = "Data logged successfully to Google Sheets!";
+            setTimeout(() => { status.innerText = ""; btn.innerText = "Log Data"; btn.disabled = false; }, 3000);
+        } catch (error) {
+            status.style.color = "#f44336";
+            status.innerText = "Error saving data.";
+            btn.innerText = "Log Data";
+            btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
